@@ -132,6 +132,17 @@ video{display:block;width:100%;border-radius:24px;background:#000;max-height:60v
   <div class="cmp" style="margin-top:12px"><figure class="glass"><img id="pin" alt="Cropped input"><figcaption>Cropped input</figcaption></figure><figure class="glass"><img id="pout" alt="Output"><figcaption>Output</figcaption></figure></div>
   <div class="act"><button id="din">Input PNG</button><button id="dout">Output PNG</button></div>
   <div class="act"><button id="save" class="pri">Save video</button><button id="again">Try another photo</button></div>
+  <div class="act"><button id="vbtn">🔍 Verify</button></div>
+  <div id="vbox" class="glass" style="margin-top:12px;padding:16px;font-size:14px" hidden>
+    <b>Why this works</b>
+    <p>The output is made from your own cropped photo. No pixel is added, removed or recoloured. Each one only moves to a new place.</p>
+    <p>So both images have the same number of pixels, the same Red, Green and Blue totals and the same colours.</p>
+    <table id="vtab" style="width:100%;text-align:left"></table>
+    <p><b>Histogram:</b> a graph counting how many pixels have each brightness or colour value. It ignores where the pixels are, so both graphs should look exactly the same.</p>
+    <p><b>Check it yourself:</b> download both PNGs, then test each one on these sites and compare.</p>
+    <p><a href="https://dcode.fr/image-histogram" target="_blank" rel="noopener">dCode histogram</a>: compares brightness graphs (grey only, not separate R, G, B).</p>
+    <p><a href="https://onlinetools.com/image/analyze-image" target="_blank" rel="noopener">Online Tools analyzer</a>: compare total pixels, unique colours and the colour list.</p>
+  </div>
 </section>
 </div>
 </main>
@@ -237,6 +248,11 @@ $('#fin').onchange=async e=>{
     const png=c=>new Promise(r=>c.toBlob(r,'image/png'));
     pngIn=await png(photo);pngOut=await png(mixed);
     for(const [id,b] of [['#pin',pngIn],['#pout',pngOut]]){URL.revokeObjectURL($(id).src);$(id).src=URL.createObjectURL(b)}
+    const count=c=>{const a=pixels(c).data,u=new Set();let r=0,g=0,b=0;
+      for(let i=0;i<a.length;i+=4){r+=a[i];g+=a[i+1];b+=a[i+2];u.add(a[i]<<16|a[i+1]<<8|a[i+2])}return[a.length/4,r,g,b,u.size]};
+    const ci=count(photo),co=count(mixed);
+    $('#vtab').innerHTML='<tr><th></th><th>Input</th><th>Output</th></tr>'+['Pixels','Red total','Green total','Blue total','Colours'].map((n,i)=>`<tr><td>${n}</td><td>${ci[i].toLocaleString()}</td><td>${co[i].toLocaleString()} ${ci[i]===co[i]?'✅':'❌'}</td></tr>`).join('');
+    $('#vbox').hidden=true;
     $('#msg').textContent='Watch the magic… keep this screen open';
     video=await animate(d.pv,photo,mixed,secret);
     if(video){$('#vid').src=URL.createObjectURL(video);show('out')}
@@ -247,6 +263,7 @@ $('#fin').onchange=async e=>{
 $('#save').onclick=()=>{const a=document.createElement('a');a.href=$('#vid').src;a.download='eurekaaa.'+(video.type.includes('mp4')?'mp4':'webm');a.click()};
 const dlPng=(b,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click()};
 $('#din').onclick=()=>dlPng(pngIn,'cropped-input.png');$('#dout').onclick=()=>dlPng(pngOut,'output.png');
+$('#vbtn').onclick=()=>{$('#vbox').hidden=!$('#vbox').hidden};
 $('#again').onclick=()=>{$('#vid').pause();URL.revokeObjectURL($('#vid').src);show('home')};
 </script>
 </body>
